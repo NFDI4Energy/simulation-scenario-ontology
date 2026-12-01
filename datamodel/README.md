@@ -67,30 +67,33 @@ concepts. The goal of this project is to lift these concepts into the shared Ope
 (OEO), so that the scenarios defined in the different frameworks can be better aligned and compared.
 This section analyzes how the concepts summarized in the [framework comparison](#co-simulation-framework-comparison)
 align with the OEO, using the current state of the OEO discussions and the concepts implemented so far
-(see the [meta-issue #2089](https://github.com/OpenEnergyPlatform/ontology/issues/2089)).
+(see the [meta-issue #2089](https://github.com/OpenEnergyPlatform/ontology/issues/2089), whose
+sub-issues contribute the co-simulation scenario concepts to the OEO).
 
-It identifies:
-1. which concepts are already implemented in the OEO or still open, and
-2. how the framework concepts map to OEO terms.
+The table below shows which OEO terms the concepts of the framework comparison map to and their
+implementation status. Input and output ports are combined into one row, and the overall simulation
+scenario is added as an extra row.
 
-### 1. Current OEO implementation status
+| Framework concept | OEO term(s) | OEO ID(s) | Status |
+|-------------------|-------------|-----------|--------|
+| Simulation Scenario (goal/objective of the scenario) | `simulation plan specification`, `output creation objective`, `output data creation objective` | `OEO_00420000`, `OEO_00420002`, `OEO_00420003` | **implemented** ([#2125](https://github.com/OpenEnergyPlatform/ontology/pull/2125)) |
+| Simulation Configuration | `simulation configuration` | `OEO_00420001` | **implemented** ([#2125](https://github.com/OpenEnergyPlatform/ontology/pull/2125)) |
+| Simulation Component | `simulation component`, `hardware simulation component`, `device under test role` | `OEO_00420006`, `OEO_00420007`, `OEO_00420008` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) |
+| Simulation Model | `simulation component role` / existing `simulation model` | `OEO_00420005`, `OEO_00000371` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) |
+| Model Component | — | — | **not yet implemented** |
+| Connection Port (Input/Output) | `simulation connection port` | — | **not yet implemented** ([#2111](https://github.com/OpenEnergyPlatform/ontology/issues/2111)) |
+| Simulation Connection | `simulation connection` | — | **not yet implemented** ([#2111](https://github.com/OpenEnergyPlatform/ontology/issues/2111)) |
+| Message Schema | `message schema` | — | **not yet implemented** ([#2111](https://github.com/OpenEnergyPlatform/ontology/issues/2111)) |
+| Message Attribute | `message attribute` | — | **not yet implemented** ([#2111](https://github.com/OpenEnergyPlatform/ontology/issues/2111)) |
+| Message Modification | `message modification` | — | **not yet implemented** ([#2111](https://github.com/OpenEnergyPlatform/ontology/issues/2111)) |
+| Simulation Parameter | — | — | **gap** (not covered by any issue) |
+| Component Parameter | — | — | **gap** (not covered by any issue) |
+| Resources / Results | — | — | **gap** (open question) |
 
-The co-simulation scenario concepts are contributed to the OEO via sub-issues of the meta-issue
-[#2089](https://github.com/OpenEnergyPlatform/ontology/issues/2089). Status overview:
-
-| OEO term                                                          | OEO ID | Status                  | Source |
-|-------------------------------------------------------------------|--------|-------------------------|--------|
-| simulation plan specification (the "simulation scenario" concept) | `OEO_00420000` | **implemented** ([#2125](https://github.com/OpenEnergyPlatform/ontology/pull/2125)) | [#2071](https://github.com/OpenEnergyPlatform/ontology/issues/2071) |
-| simulation configuration                                          | `OEO_00420001` | **implemented** ([#2125](https://github.com/OpenEnergyPlatform/ontology/pull/2125)) | [#2071](https://github.com/OpenEnergyPlatform/ontology/issues/2071) |
-| output creation objective                                         | `OEO_00420002` | **implemented** ([#2125](https://github.com/OpenEnergyPlatform/ontology/pull/2125)) | [#2071](https://github.com/OpenEnergyPlatform/ontology/issues/2071) |
-| output data creation objective                                    | `OEO_00420003` | **implemented** ([#2125](https://github.com/OpenEnergyPlatform/ontology/pull/2125)) | [#2071](https://github.com/OpenEnergyPlatform/ontology/issues/2071) |
-| simulation component role                                         | `OEO_00420005` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) | [#2072](https://github.com/OpenEnergyPlatform/ontology/issues/2072) |
-| simulation component                                              | `OEO_00420006` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) | [#2072](https://github.com/OpenEnergyPlatform/ontology/issues/2072) |
-| hardware simulation component                                     | `OEO_00420007` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) | [#2072](https://github.com/OpenEnergyPlatform/ontology/issues/2072) |
-| device under test role                                            | `OEO_00420008` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) | [#2072](https://github.com/OpenEnergyPlatform/ontology/issues/2072) |
-| controls hardware function of (object property)                   | `OEO_00420011` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) | [#2072](https://github.com/OpenEnergyPlatform/ontology/issues/2072) |
-| electronic hardware (rename of hardware)                          | `OEO_00000206` | **renamed** ([#2267](https://github.com/OpenEnergyPlatform/ontology/pull/2267))     | [#2196](https://github.com/OpenEnergyPlatform/ontology/issues/2196) |
-| material artifact (import from CCO)                               | `ont00000995` | **imported** ([#2267](https://github.com/OpenEnergyPlatform/ontology/pull/2267))    | [#2196](https://github.com/OpenEnergyPlatform/ontology/issues/2196) |
+Related terms that are not directly mapped to a framework concept: `material artifact` (`ont00000995`,
+imported from CCO in [#2267](https://github.com/OpenEnergyPlatform/ontology/pull/2267)), `electronic hardware` (`OEO_00000206`, renamed from
+`hardware` in [#2267](https://github.com/OpenEnergyPlatform/ontology/pull/2267)) and the object property `controls hardware function of`
+(`OEO_00420011`, [#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)).
 
 **Open / not yet started:**
 - [#2111](https://github.com/OpenEnergyPlatform/ontology/issues/2111) — Add simulation connections
@@ -101,28 +104,6 @@ The co-simulation scenario concepts are contributed to the OEO via sub-issues of
 - [#2276](https://github.com/OpenEnergyPlatform/ontology/issues/2276) — move artificial objects to
   `material artifact`.
 - [#2134](https://github.com/OpenEnergyPlatform/ontology/issues/2134) — software interface restructure.
-
-### 2. Alignment of framework concepts to OEO terms
-
-The mapping below shows the target OEO term(s) and implementation status for the 13 concepts of the
-framework comparison table. Input and output ports are combined into one row, and the overall
-simulation scenario is added as an extra row.
-
-| Framework concept | Proposed OEO term(s)                                                                         | Status                                                          |
-|-------------------|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
-| Simulation Configuration | `simulation configuration`                                                 | implemented                                                     |
-| Simulation Scenario (goal/objective of the scenario) | `simulation plan specification` + `output creation objective`  | implemented                                                     |
-| Simulation Component | `simulation component` / `hardware simulation component`   | implemented                                                     |
-| Simulation Model | `simulation component role` / existing `simulation model`                   | implemented                                                     |
-| Model Component |         | not yet implemented                                                       |
-| Connection Port (Input/Output) | `simulation connection port`                                                                 | **not yet implemented** (#2111)                                 |
-| Simulation Connection | `simulation connection`                                                                      | **not yet implemented** (#2111)                                 |
-| Message Schema | `message schema`                                                                             | **not yet implemented** (#2111)                                 |
-| Message Attribute | `message attribute`                                                                          | **not yet implemented** (#2111)                                 |
-| Message Modification | `message modification`                                                                       | **not yet implemented** (#2111)                                 |
-| Simulation Parameter | —                                                                                            | **gap** (not covered by any issue)                              |
-| Component Parameter | —                                                                                            | **gap** (not covered by any issue)                              |
-| Resources / Results | —                                                                                            | **gap** (open question)                                         |
 
 ### References
 
