@@ -1,9 +1,9 @@
 # VILLAS Framework
 
-**Website**: https://villas.fein-aachen.org/
-**Documentation**: https://villas.fein-aachen.org/docs/
-**Language**: C/C++ (Python tools)
-**License**: Apache 2.0 / GPLv3
+- **Website**: https://villas.fein-aachen.org/
+- **Documentation**: https://villas.fein-aachen.org/docs/
+- **Language**: C/C++ (Python tools)
+- **License**: Apache 2.0 / GPLv3
 
 VILLASframework is a toolset for local and geographically distributed real-time co-simulation, primarily designed for hardware-in-the-loop (HiL) and geographically distributed real-time simulation (GD-RTS) of power systems.
 
@@ -20,10 +20,27 @@ VILLASnode is the core component for co-simulation scenario definition.
 
 ## Key Concepts
 
+Each heading uses the ontology term, with the VILLAS term in parentheses where it differs.
+
 ### Simulation Configuration
 
-All configuration files that will be used to interconnect equipment for a specific experiment 
+The simulation configuration is the set of all configuration files used to interconnect the equipment for a specific experiment.
+Each VILLASnode instance reads one configuration file, written either in JSON or in libconfig format, which contains the global settings, `nodes` and `paths`:
 
+```
+http = { port = 8080 }
+
+nodes = {
+    udp_node = { type = "socket", ... }
+    file_node = { type = "file", ... }
+}
+
+paths = (
+    { in = "udp_node", out = "file_node" }
+)
+```
+
+The snippets below use the JSON format.
 
 ### Simulation Component (Node)
 
@@ -83,7 +100,7 @@ Output port configuration:
 
 ### Simulation Connection (Paths)
 
-Paths define data routing between nodes. They also define **how** the node types exchange messages (the direction and flow of data), not just *which* nodes are connected. The strings are the names of the nodes:
+Paths define data routing between nodes. They also define **how** the node types exchange messages (the direction and flow of data), not just *which* nodes are connected. The `in` and `out` entries of a path contain the names of the source and destination nodes; they are not the same as the `in`/`out` port configurations inside a node:
 
 ```json
 "paths": [
@@ -103,7 +120,7 @@ Paths define data routing between nodes. They also define **how** the node types
 Signals define the data format:
 
 ```json
-"format": "villas.human" 
+"format": "villas.human",
 "signals": [
   {
     "name": "tap_position",
@@ -160,7 +177,7 @@ Hooks modify or process messages:
 ]
 ```
 
-Available hook types: `limit_rate`, `scale`, `offset`, `statistics`, and more. Hooks can be a part of a node and of a path.
+Available hook types: `limit_rate`, `scale`, `offset`, `statistics`, and more. Hooks can be attached to nodes (`in`/`out`) and to paths.
 
 ### Simulation Parameters (Global)
 
@@ -182,12 +199,12 @@ Available hook types: `limit_rate`, `scale`, `offset`, `statistics`, and more. H
 }
 ```
 
-Global parameters for each configuration. 
+Global parameters for each configuration:
 
 | Parameter | Description |
 |-----------|-------------|
-| `http` | HTTP / WebSocket server configuration (e.g. `port`) |
-| `logging` | Logging configuration (e.g. `level`) |
+| `http` | HTTP / WebSocket server configuration (e.g., `port`) |
+| `logging` | Logging configuration (e.g., `level`) |
 | `hugepages` | Number of reserved hugepages for real-time memory |
 | `affinity` | CPU core affinity mask (pinning) |
 | `priority` | Process scheduling priority |
@@ -198,7 +215,7 @@ Global parameters for each configuration.
 
 ### Simulation Component Parameters
 
-Node-type specific parameters are defined directly in the node object (e.g. `type`, `format`, `layer`, `vectorize`, `builtin`, and the `in`/`out` port configurations):
+Node-type specific parameters are defined directly in the node object (e.g., `type`, `format`, `layer`, `vectorize`, `builtin`, and the `in`/`out` port configurations):
 
 ```json
 {
@@ -213,3 +230,18 @@ Node-type specific parameters are defined directly in the node object (e.g. `typ
   "builtin": true
 }
 ```
+
+### Resources / Results
+
+Input and output files are handled by the `file` node type. As input, it replays samples from a file; as output, it writes the received samples to a file.
+
+### Examples
+
+The examples are work in progress.
+
+- [`examples/villas_example_1.txt`](examples/villas_example_1.txt): VILLASnode configuration (libconfig) with a signal generator sent via WebRTC, annotated with the ontology terms.
+- [`examples/villas_example_2.txt`](examples/villas_example_2.txt): VILLASnode configuration (libconfig) coupling two RTDS racks via GTNET sockets with web monitoring, annotated with the ontology terms.
+- [`examples/uc6_1/`](examples/uc6_1/): Use case 6.1 (voltage stability in low-voltage grids with car charging infrastructure):
+  - `simulation_scenario.ttl`: Scenario description in RDF (Turtle) using the OEO terms.
+  - `IRI_map.txt`: Mapping of the placeholder names used in the Turtle file to OEO/BFO IDs.
+  - `system.yaml`: Description of the lab servers and networks.

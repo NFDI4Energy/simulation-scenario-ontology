@@ -8,7 +8,7 @@ describes these scenarios in terms of the Open Energy Ontology (OEO), and the
 
 This README therefore serves two purposes: it tells you how to work with the LinkML datamodel and
 where everything lives, and it presents the framework comparison and OEO alignment that drive the
-ontology development. 
+ontology development.
 
 ## Use LinkML
 
@@ -21,11 +21,10 @@ Create UML diagram: ``uv run gen-plantuml -d export/UML -f svg oeo_scenario.yaml
 
 Generate many different formats from LinkML data model into directory ``export``:
 
-``uv run linkml generate project .\oeo_scenario.yaml -d export``
+``uv run linkml generate project oeo_scenario.yaml -d export``
 
-Framework-specific schema extensions live in their own subdirectory.
-Each co-simulation framework has its own subdirectory, which collects the datamodel schemas and the 
-framework-specific documentation and examples. 
+Each co-simulation framework has its own subdirectory, which collects the framework-specific
+schema extensions, documentation and examples.
 
 ## Co-Simulation Framework Comparison
 
@@ -49,32 +48,30 @@ common scenario concepts across the three frameworks.
 |---|------------------------------|-------------------------------------------------------------------------------|---------------------------------------------------------------------------------|-----------------------|---|
 | 1 | **Simulation Configuration** | Python file                                                                   | `Scenario` object aggregating `simulators`, `tesserae`, `connections`, `params` | JSON scenario file    | Set of config files (JSON or libconfig format) |
 | 2 | **Simulation Component**     | `Simulator` via `world.start()`                                               | `Simulator` with `starter`, `init_params`, `plugin_name`                        | `buildingBlocks[]` array | `nodes{}` object with `type` field (e.g., "socket", "fpga") |
-| 3 | **Simulation Model**         | `META.models` dict defined in simulator                                       | Not explicitly represented (part of simulator impl., referenced via `plugin_name`) | `type` field (wrapper name per building block) | - |
-| 4 | **Model Component**          | `Entity` created via `Model.create(n)`                                        | `Tessera` grouping entities via `entity_sources` (`CreateSource` with `num`, `params`) | `responsibilities[]` array (list of model components like busses, streets) | - |
+| 3 | **Simulation Model**         | `META.models` dict defined in simulator                                       | Referenced via the `model` field of a `Tessera` (models are part of the simulator implementation) | `type` field (wrapper name per building block) | - |
+| 4 | **Model Component**          | `Entity` created via `Model.create(n)`                                        | `Tessera` grouping entities via `entity_sources` (`CreateSource` with `num`, `params`) | `responsibilities[]` array (list of model components like buses, streets) | - |
 | 5 | **Connection Port (Input)**  | Attributes defined in `META` of simulator (implicit)                          | Not explicitly represented (implicit via `attr_pairs` of `Connection`)          | `observers[]` with consumer functionality, topics (implicit, publisher/subscriber) | `in{}` object defining input configuration |
 | 6 | **Connection Port (Output)** | Attributes defined in `META` of simulator (implicit)                          | Not explicitly represented (implicit via `attr_pairs` of `Connection`)          | `observers[]` with publisher functionality, topics (implicit, publisher/subscriber) | `out{}` object defining output configuration |
 | 7 | **Simulation Connection**    | `world.connect()` method                                                      | `Connection` with `source`, `dest`, `attr_pairs`, `relation`, `settings`        | Topics via Kafka pub/sub, `Translator` (same domain), `Projector` (different domains) | `paths[]` array defining routing between nodes (incl. direction of flow) |
 | 8 | **Message Schema**           | Derived automatically from `world.connect()` calls (list of attribute tuples) | Not explicitly represented (derived from `attr_pairs` of `Connection`)          | Avro schema validated via a schema registry | `signals[]` array + `format` type (e.g., "villas.human", "json") |
-| 9 | **Message Attribute**        | Tuple of `(src_attr, dest_attr)` strings                                      | One pair `(src_attr, dest_attr)` in `attr_pairs` list                           | Fields in Avro schema records | Signal object with `name`, `type`, `unit`, `init` |
+| 9 | **Message Attribute**        | Each element of a `(src_attr, dest_attr)` tuple                               | Each element of a pair `(src_attr, dest_attr)` in `attr_pairs` list             | Fields in Avro schema records | Signal object with `name`, `type`, `unit`, `init` |
 | 10 | **Message Modification**     | Transform functions via `world.connect(..., transform=transform_func)`        | Not yet explicitly represented in datamodel                                     | `Translator` and `Projector` components | `hooks[]` array (e.g., `limit_rate`, `scale`) |
-| 11 | **Simulation Parameter**     | Parameter of world.run(until=3600)                                            | `params` object → `ScenarioParams` (`until`, `rt_mode`, `rt_factor`, `rt_strict`, `print_progress`, `lazy_stepping`) | fields on top level of scenario config file | Global settings: `hugepages`, `affinity`, `priority`, `idle_stop`, `uuid`, `seed` |
+| 11 | **Simulation Parameter**     | Parameter of `world.run(until=7200)`                                          | `params` object → `ScenarioParams` (`until`, `rt_mode`, `rt_factor`, `rt_strict`, `print_progress`, `lazy_stepping`) | Fields on top level of scenario config file | Global settings: `hugepages`, `affinity`, `priority`, `idle_stop`, `uuid`, `seed` |
 | 12 | **Component Parameter**      | Parameter passed to `world.start()`                                           | `init_params` of the `Simulator`                                                | Building-block fields | Node-type specific parameters in node config |
-| 13 | **Resources/Results**        | Output via `OutputSimulator`                                                  | Not modeled in datamodel                                                        | `resources{}` dict (input files), `results{}` dict (output config) | File paths in `file` node-type |
+| 13 | **Resources/Results**        | Input/output simulators (e.g., `CSVReader`, `CSVWriter`) | Not modeled separately  | `resources{}` dict (input files), `results{}` dict (output config) | File paths in `file` node-type |
 
 ## OEO Alignment
 
 The comparison above shows that the three frameworks express overlapping but inconsistent scenario
 concepts. The goal of this project is to lift these concepts into the shared Open Energy Ontology
-(OEO), so that the scenarios defined in the different framework can be better alignes and compared.
-This section analyses how the concepts summarised in the [framework comparison](#co-simulation-framework-comparison)
-align with the OEO, using the actual state of the OEO discussions and the concepts implemented so far
+(OEO), so that the scenarios defined in the different frameworks can be better aligned and compared.
+This section analyzes how the concepts summarized in the [framework comparison](#co-simulation-framework-comparison)
+align with the OEO, using the current state of the OEO discussions and the concepts implemented so far
 (see the [meta-issue #2089](https://github.com/OpenEnergyPlatform/ontology/issues/2089)).
 
 It identifies:
-1. which concepts are already implemented in the OEO,
-2. which are in development,
-3. misalignments in the local mappings stored in this repository, and
-4. proposals for new OEO term definitions needed to represent scenario definitions of the three frameworks.
+1. which concepts are already implemented in the OEO or still open, and
+2. how the framework concepts map to OEO terms.
 
 ### 1. Current OEO implementation status
 
@@ -83,17 +80,17 @@ The co-simulation scenario concepts are contributed to the OEO via sub-issues of
 
 | OEO term                                                          | OEO ID | Status                  | Source |
 |-------------------------------------------------------------------|--------|-------------------------|--------|
-| simulation plan specification (the "simulation scenario" concept) | `OEO_00420000` | **implemented** (#2125) | #2071 |
-| simulation configuration                                          | `OEO_00420001` | **implemented** (#2125) | #2071 |
-| output creation objective                                         | `OEO_00420002` | **implemented** (#2125) | #2071 |
-| output data creation objective                                    | `OEO_00420003` | **implemented** (#2125) | #2071 |
-| simulation component role                                         | `OEO_00420005` | **implemented** (#2271) | #2072 |
-| simulation component                                              | `OEO_00420006` | **implemented** (#2271) | #2072 |
-| hardware simulation component                                     | `OEO_00420007` | **implemented** (#2271) | #2072 |
-| device under test role                                            | `OEO_00420008` | **implemented** (#2271) | #2072 |
-| controls hardware function of (object property)                   | `OEO_00420011` | **implemented** (#2271) | #2072 |
-| electronic hardware (rename of hardware)                          | `OEO_00000206` | **renamed** (#2267)     | #2196 |
-| material artifact (import from CCO)                               | `ont00000995` | **imported** (#2267)    | #2196 |
+| simulation plan specification (the "simulation scenario" concept) | `OEO_00420000` | **implemented** ([#2125](https://github.com/OpenEnergyPlatform/ontology/pull/2125)) | [#2071](https://github.com/OpenEnergyPlatform/ontology/issues/2071) |
+| simulation configuration                                          | `OEO_00420001` | **implemented** ([#2125](https://github.com/OpenEnergyPlatform/ontology/pull/2125)) | [#2071](https://github.com/OpenEnergyPlatform/ontology/issues/2071) |
+| output creation objective                                         | `OEO_00420002` | **implemented** ([#2125](https://github.com/OpenEnergyPlatform/ontology/pull/2125)) | [#2071](https://github.com/OpenEnergyPlatform/ontology/issues/2071) |
+| output data creation objective                                    | `OEO_00420003` | **implemented** ([#2125](https://github.com/OpenEnergyPlatform/ontology/pull/2125)) | [#2071](https://github.com/OpenEnergyPlatform/ontology/issues/2071) |
+| simulation component role                                         | `OEO_00420005` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) | [#2072](https://github.com/OpenEnergyPlatform/ontology/issues/2072) |
+| simulation component                                              | `OEO_00420006` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) | [#2072](https://github.com/OpenEnergyPlatform/ontology/issues/2072) |
+| hardware simulation component                                     | `OEO_00420007` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) | [#2072](https://github.com/OpenEnergyPlatform/ontology/issues/2072) |
+| device under test role                                            | `OEO_00420008` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) | [#2072](https://github.com/OpenEnergyPlatform/ontology/issues/2072) |
+| controls hardware function of (object property)                   | `OEO_00420011` | **implemented** ([#2271](https://github.com/OpenEnergyPlatform/ontology/pull/2271)) | [#2072](https://github.com/OpenEnergyPlatform/ontology/issues/2072) |
+| electronic hardware (rename of hardware)                          | `OEO_00000206` | **renamed** ([#2267](https://github.com/OpenEnergyPlatform/ontology/pull/2267))     | [#2196](https://github.com/OpenEnergyPlatform/ontology/issues/2196) |
+| material artifact (import from CCO)                               | `ont00000995` | **imported** ([#2267](https://github.com/OpenEnergyPlatform/ontology/pull/2267))    | [#2196](https://github.com/OpenEnergyPlatform/ontology/issues/2196) |
 
 **Open / not yet started:**
 - [#2111](https://github.com/OpenEnergyPlatform/ontology/issues/2111) — Add simulation connections
@@ -107,16 +104,17 @@ The co-simulation scenario concepts are contributed to the OEO via sub-issues of
 
 ### 2. Alignment of framework concepts to OEO terms
 
-The framework comparison table defines 13 (plus "resources/results") concepts. The mapping below
-shows their target OEO term(s) and implementation status.
+The mapping below shows the target OEO term(s) and implementation status for the 13 concepts of the
+framework comparison table. Input and output ports are combined into one row, and the overall
+simulation scenario is added as an extra row.
 
 | Framework concept | Proposed OEO term(s)                                                                         | Status                                                          |
 |-------------------|----------------------------------------------------------------------------------------------|-----------------------------------------------------------------|
 | Simulation Configuration | `simulation configuration`                                                 | implemented                                                     |
 | Simulation Scenario (goal/objective of the scenario) | `simulation plan specification` + `output creation objective`  | implemented                                                     |
-| Simulation Component | `simulation component` / `simulation hardware component`   | implemented                                                     |
-| Simulation Model | `simulation components role` / existing `simulation model`                   | implemented                                                     |
-| Model Component |                                             | not yet implemented                                             |
+| Simulation Component | `simulation component` / `hardware simulation component`   | implemented                                                     |
+| Simulation Model | `simulation component role` / existing `simulation model`                   | implemented                                                     |
+| Model Component |         | not yet implemented                                                       |
 | Connection Port (Input/Output) | `simulation connection port`                                                                 | **not yet implemented** (#2111)                                 |
 | Simulation Connection | `simulation connection`                                                                      | **not yet implemented** (#2111)                                 |
 | Message Schema | `message schema`                                                                             | **not yet implemented** (#2111)                                 |
@@ -124,7 +122,7 @@ shows their target OEO term(s) and implementation status.
 | Message Modification | `message modification`                                                                       | **not yet implemented** (#2111)                                 |
 | Simulation Parameter | —                                                                                            | **gap** (not covered by any issue)                              |
 | Component Parameter | —                                                                                            | **gap** (not covered by any issue)                              |
-| Resources / Results | —                                                                                            | **gap** (discussed in the mapping spreadsheet as open question) |
+| Resources / Results | —                                                                                            | **gap** (open question)                                         |
 
 ### References
 

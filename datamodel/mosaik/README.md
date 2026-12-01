@@ -1,32 +1,34 @@
 # mosaik Framework
 
-**Website**: https://mosaik.offis.de/
-**Documentation**: https://mosaik.readthedocs.io/
-**GitLab**: https://gitlab.com/mosaik
-**Language**: Python
+- **Website**: https://mosaik.offis.de/
+- **Documentation**: https://mosaik.readthedocs.io/
+- **Repository**: https://gitlab.com/mosaik
+- **Language**: Python
+- **License**: LGPL-2.1
 
 mosaik is a flexible smart-grid co-simulation framework developed by OFFIS that allows combining existing simulation models into large-scale scenarios with thousands of entities.
 
-mosaik 3 uses a Python API for scenario definition. 
-Currently, mosaik 4 is in development and will provide also a declarative JSON-LD format for serialization.
+mosaik 3 uses a Python API for scenario definition.
+mosaik 4 is currently in development and will also provide a declarative JSON-LD format for serialization (referred to as datamodel below).
 
 ## Key Concepts
 
-The alignment of the Python scenario API and the new data model are shown in the following.
-The ontology term is used as headline with the mosaik term in brackets.
+The following sections show how the Python scenario API and the new datamodel express each concept.
+Each heading uses the ontology term, with the mosaik term in parentheses.
+All examples are based on the same pandapower/PV scenario.
 
 ### Simulation Configuration (Scenario)
 
 #### Scenario API
 
-The whole Python file including the parts described in the rest of the document.
+The whole Python scenario script, which contains all parts described below. It starts with the simulator configuration and the creation of the `World`:
 
 ```python
 SIM_CONFIG = {
-    "OEP": {
-        "python": "mosaik_components.oep:OEPSimulator",
-    },
+    "pandapower": {"python": "mosaik_components.pandapower:Simulator"},
+    "PV": {"python": "examples.mosaik_simple_pv:Simulator"},
 }
+world = mosaik.World(SIM_CONFIG)
 ```
 
 #### Datamodel
@@ -43,6 +45,8 @@ The whole scenario is a `Scenario` object that aggregates the simulators, tesser
 }
 ```
 
+The snippets in this document use mosaik's native `$type` discriminator. The OEO export in [`examples/scenario.oeo.json`](examples/scenario.oeo.json) (work in progress) uses `declaration_type` instead.
+
 ### Simulation Component (Simulator)
 
 #### Scenario API
@@ -50,13 +54,8 @@ The whole scenario is a `Scenario` object that aggregates the simulators, tesser
 Simulators are started via `world.start()`:
 
 ```python
-oep_sim_2 = world.start(
-    "OEP",
-    step_size=3600,
-    dataset="iai_active_power_pv_202303",
-    datetime_column="datetime",
-    index_column="id",
-)
+pp_sim = world.start("pandapower", step_size=900)
+pv_sim = world.start("PV", step_size=900, start_date="2014-03-17 13:00:00")
 ```
 
 #### Datamodel
@@ -80,35 +79,38 @@ A `Simulator` is configured by its starter, init parameters and a plugin name:
 
 #### Scenario API
 
-Each simulator declares the models it can provide in its `META` (`META.models`). A single simulator can provide different models, and multiple instances of a model can be created:
+Each simulator declares the models it can provide in its `META` (`META.models`). A single simulator can provide different models (e.g., pandapower provides `Grid`, `Bus` and `Line`), and multiple instances of a model can be created:
 
 ```python
 META = {
-    "type": "hybrid",
+    "type": "time-based",
     "models": {
-        "PV": {...},
         "Grid": {...},
+        "Bus": {...},
+        "Line": {...},
     },
 }
 ```
 
 #### Datamodel
 
-The models available to a simulator are **not explicitly represented** in the datamodel — they are part of the simulator implementation (referenced via `plugin_name`), and instances are created through the `entity_sources` of a `Tessera`.
+Models are part of the simulator implementation and are not defined in the datamodel itself. They are referenced via the `model` field of a `Tessera` (see below), e.g., `"model": "Grid"`.
 
 ### Model Component (Entity)
 
 #### Scenario API
 
-Entities are created from the simulator's models. There can be multiple instances of a model, and a simulator can provide different models:
+Entities are created from the simulator's models:
 
 ```python
-pv_data_2 = oep_sim_2.OEPDataSource()
+grid = pp_sim.Grid(simbench="1-LV-rural1--0-no_sw")
+buses = [e for e in grid.children if e.type == "Bus"]
+pvs = pv_sim.PV.create(len(buses), efficiency=0.23, area=100)
 ```
 
 #### Datamodel
 
-Entities are grouped into a **Tessera** — a grouping concept for visualization that contains multiple entities of the same model. A Tessera can be just one instance (`num: 1`):
+Entities are grouped into a **Tessera**, a group of entities of the same model created by one or more entity sources. A Tessera can also contain just one entity (`num: 1`):
 
 ```json
 "tesserae": {
@@ -120,7 +122,7 @@ Entities are grouped into a **Tessera** — a grouping concept for visualization
       "grid-source": {
         "$type": "CreateSource",
         "num": 1,
-        "params": {"network_function": "example_simple"}
+        "params": {"simbench": "1-LV-rural1--0-no_sw"}
       }
     }
   }
@@ -131,7 +133,7 @@ Entities are grouped into a **Tessera** — a grouping concept for visualization
 
 #### Scenario API
 
-Connection ports are **implicit** in mosaik. They are defined by the `META` of each simulator, which lists the potential in- and outputs of its models (classified as `non-trigger`, `trigger`, `persistent` and `non-persistent` attributes). This META is part of the simulator implementation and is only accessed from within the simulation scenario.
+Connection ports are **implicit** in mosaik. They are defined by the `META` of each simulator, which lists the potential inputs and outputs of its models (classified as `non-trigger`, `trigger`, `persistent` and `non-persistent` attributes). The META is part of the simulator implementation, not of the scenario definition; the scenario only refers to the attribute names.
 
 The META is **created dynamically** for some simulators (e.g., mosaik-csv builds it based on the columns of the CSV file):
 
@@ -162,7 +164,8 @@ Connection ports are **not explicitly represented** in the datamodel. As in the 
 Connections are established between entities:
 
 ```python
-world.connect(pv_data_2, load, ("power_kw", "P"))
+for pv, bus in zip(pvs, buses):
+    world.connect(pv, bus, ("P[MW]", "P_gen[MW]"))
 ```
 
 #### Datamodel
@@ -198,11 +201,11 @@ Message schemas are **not explicitly represented** in the datamodel. They are au
 
 #### Scenario API
 
-An individual message attribute maps to an **attribute tuple** `(src_attr, dest_attr)` of strings used in a `world.connect()` call.
+An attribute tuple `(src_attr, dest_attr)` in a `world.connect()` call maps one attribute of the source entity to one attribute of the destination entity. Each element of the tuple (e.g., `P[MW]`) is a message attribute.
 
 #### Datamodel
 
-An individual message attribute corresponds to one attribute pair `(src_attr, dest_attr)` in the `attr_pairs` list of a `Connection`.
+Each element of an attribute pair `(src_attr, dest_attr)` in the `attr_pairs` list of a `Connection` is a message attribute.
 
 ### Message Modification
 
@@ -211,7 +214,7 @@ An individual message attribute corresponds to one attribute pair `(src_attr, de
 Transform functions can modify data during transfer:
 
 ```python
-world.connect(pv_data_2, load, ("power_kw", "P"), transform=my_transform_func)
+world.connect(pv, bus, ("P[MW]", "P_gen[MW]"), transform=my_transform_func)
 ```
 
 #### Datamodel
@@ -225,7 +228,7 @@ Message modifications are not yet explicitly represented in the datamodel.
 Runtime parameters such as the simulation end time are passed to `world.run()`:
 
 ```python
-world.run(until=3600)
+world.run(until=7200)
 ```
 
 #### Datamodel
@@ -237,7 +240,7 @@ The scenario parameters are stored in the `params` object of the `Scenario`:
   "$type": "Scenario",
   "params": {
     "$type": "ScenarioParams",
-    "until": 3600,
+    "until": 7200,
     "rt_mode": false,
     "rt_factor": 1.0,
     "rt_strict": false,
@@ -254,13 +257,7 @@ The scenario parameters are stored in the `params` object of the `Scenario`:
 Component parameters are passed via `world.start()`:
 
 ```python
-oep_sim_2 = world.start(
-    "OEP",
-    step_size=3600,
-    dataset="iai_active_power_pv_202303",
-    datetime_column="datetime",
-    index_column="id",
-)
+pv_sim = world.start("PV", step_size=900, start_date="2014-03-17 13:00:00")
 ```
 
 #### Datamodel
@@ -275,15 +272,61 @@ They are stored as the `init_params` of the respective `Simulator`:
       "$type": "Simulator",
       "init_params": {
         "step_size": 900,
-        "start_date": "2014-03-17 13:13:13"
+        "start_date": "2014-03-17 13:00:00"
       }
     }
   }
 }
 ```
 
-## OEO Alignment
+### Resources / Results
 
-See the LinkML schema [`mosaik_scenario.yaml`](./mosaik_scenario.yaml)
-for the authoritative OEO term mappings (`class_uri`/`slot_uri`), and the
-OEO alignment analysis and current implementation status in the [framework comparison](../README.md#oeo-alignment).
+#### Scenario API
+
+Input data and results are handled by ordinary simulators, e.g., `CSVReader` (mosaik-csv) to read input files and `CSVWriter` to write results. The file paths are passed as simulator parameters:
+
+```python
+SIM_CONFIG = {
+    ...
+    "CSVReader": {"python": "mosaik_csv:CSV"},
+    "CSVWriter": {"python": "mosaik_csv_writer:CSVWriter"},
+}
+
+weather_sim = world.start(
+    "CSVReader",
+    sim_start="2014-03-17 13:00:00",
+    date_format="%Y-%m-%d %H:%M:%S",
+    datafile="examples/data/data.csv",
+)
+csv_sim = world.start(
+    "CSVWriter",
+    start_date="2014-03-17 13:00:00",
+    date_format="%Y-%m-%d %H:%M:%S",
+    output_file="results.csv",
+)
+```
+
+#### Datamodel
+
+Resources and results are not modeled separately. They are `Simulator` objects whose `init_params` contain the file paths:
+
+```json
+"simulators": {
+  "CSVWriter": {
+    "$type": "Simulator",
+    "starter": "mosaik_csv_writer:CSVWriter",
+    "init_params": {
+      "start_date": "2014-03-17 13:00:00",
+      "date_format": "%Y-%m-%d %H:%M:%S",
+      "output_file": "results.csv"
+    },
+    "plugin_name": "csv_writer"
+  }
+}
+```
+
+## Examples
+
+The examples are work in progress.
+
+- [`examples/scenario.oeo.json`](examples/scenario.oeo.json): pandapower/PV scenario with PV controller, weather data and CSV output, serialized with OEO terms.

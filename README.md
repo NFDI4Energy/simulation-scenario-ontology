@@ -37,7 +37,7 @@ The relevant ontologies are listed below and described in [1]:
 
 # Ontology Requirements Specification (ORSD)
 
-This section summarises the ontology requirements specification document (ORSD) for the simulation scenario ontology, defining its purpose, scope, intended users and uses, as well as the requirements.
+This section summarizes the ontology requirements specification document (ORSD) for the simulation scenario ontology, defining its purpose, scope, intended users and uses, as well as the requirements.
 
 The full ORSD document is available here: [ORSD_simulation-scenario-ontology.docx](./ORSD_simulation-scenario-ontology.docx).
 

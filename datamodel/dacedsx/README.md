@@ -1,9 +1,9 @@
 # DaceDSX Framework
 
-**Repository**: https://github.com/cs7org/DaceDSX
-**Documentation**: https://zenodo.org/records/15064826
-**Language**: Java, C++, Python
-**License**: MIT / Apache 2.0
+- **Repository**: https://github.com/cs7org/DaceDSX
+- **Documentation**: https://zenodo.org/records/15064826
+- **Language**: Java, C++, Python
+- **License**: MIT / Apache 2.0
 
 DaceDSX is a data-centric distributed simulation framework that enables loose coupling between simulation tools using Apache Kafka for all communication.
 
@@ -13,6 +13,8 @@ DaceDSX focuses on data and loose couplings via a topic-based publish/subscribe 
 
 ## Key Concepts
 
+Each heading uses the ontology term, with the DaceDSX term in parentheses where it differs.
+
 ### Simulation Configuration
 
 The simulation is defined as a JSON scenario file:
@@ -21,11 +23,11 @@ The simulation is defined as a JSON scenario file:
 {
   "scenarioID": "unique_scenario_id",
   "domainReferences": {},
-  "simulationStart": "2023-01-01T00:00:00",
-  "simulationEnd": "2023-01-01T01:00:00",
+  "simulationStart": 0,
+  "simulationEnd": 3600,
   "execution": {
     "randomSeed": 42,
-    "constraints": [],
+    "constraints": "",
     "priority": 1,
     "syncedParticipants": 2
   },
@@ -37,7 +39,7 @@ The simulation is defined as a JSON scenario file:
 
 ### Simulation Component (Building Block)
 
-Building blocks represent simulator instances. 
+Building blocks represent simulator instances.
 
 ```json
 {
@@ -58,7 +60,7 @@ Building blocks represent simulator instances.
         {
           "task": "publish",
           "element": "Vehicle",
-          "filter": ["bus_1", "bus_2"],
+          "filter": "bus_1",
           "period": 1000,
           "type": "kafka"
         }
@@ -68,11 +70,11 @@ Building blocks represent simulator instances.
 }
 ```
 
-You can have **multiple building blocks with the same `type`** (i.e. running the same wrapper), but their `responsibilities` should be **distinct** so that each block is responsible for a different set of model components.
+You can have **multiple building blocks with the same `type`** (i.e., running the same wrapper), but their `responsibilities` should be **distinct** so that each block is responsible for a different set of model components.
 
 ### Simulation Model
 
-The simulation model corresponds to the `type` field of a building block, i.e. the wrapper name (e.g. `SumoWrapper`, `PyPSAWrapper`, `pandapowerWrapper`). Multiple building blocks can run the **same** model (`type`), but with **distinct** `responsibilities`.
+The simulation model corresponds to the `type` field of a building block, i.e., the wrapper name (e.g., `SumoWrapper`, `PyPSAWrapper`, `pandapowerWrapper`). Multiple building blocks can run the **same** model (`type`), but with **distinct** `responsibilities`.
 
 ```json
 {
@@ -93,7 +95,7 @@ The simulation model corresponds to the `type` field of a building block, i.e. t
 
 ### Model Component
 
-Model components handled by a building block are listed in the `responsibilities` array (e.g. busses, streets, loads):
+Model components handled by a building block are listed in the `responsibilities` array (e.g., buses, streets, loads):
 
 ```json
 "responsibilities": ["bus_1", "bus_2", "street_a"]
@@ -103,14 +105,14 @@ Each building block is responsible for a distinct set of model components; `resp
 
 ### Simulation Connection Ports
 
-Connection ports map to the **publisher/subscriber** mechanism, which is **rather implicit** (topics are not mentioned explicitly in the scenario file). An **`observer`** can be regarded as such a port, since it is often used to publish information about specific model components:
+Connection ports map to the **publisher/subscriber** mechanism, which is **rather implicit** (topics are not mentioned explicitly in the scenario file). An **`observer`** can be regarded as such a port, since it is often used to publish information about specific model components. The `task` is either `publish` (output port) or `subscribe` (input port):
 
 ```json
 "observers": [
   {
-    "task": "publish",           // or "subscribe"
+    "task": "publish",
     "element": "Vehicle",
-    "filter": ["bus_1", "bus_2"],
+    "filter": "bus_1",
     "period": 1000,
     "trigger": "time_step",
     "type": "kafka"
@@ -125,12 +127,12 @@ Communication is via Kafka topics:
 - **Different layers**: `Translators` handle data conversion
 - **Different domains**: `Projectors` handle cross-domain translation
 
-**Translator** (same domain, different layers):
+**Translator** (same domain, different layers). `layerA` and `layerB` can contain several layers as a comma-separated list (e.g., `"PV, Bus"`):
 ```json
 {
   "translators": [{
     "translatorID": "translator_1",
-    "type": "PowerTrafficTranslator",
+    "type": "DistributionTransmissionTranslator",
     "domain": "energy",
     "layerA": "distribution",
     "responsibilitiesA": ["substation_1"],
@@ -159,7 +161,7 @@ Communication is via Kafka topics:
 
 ### Message Schema (Avro)
 
-DaceDSX uses Apache Avro for message serialization. The message schema is defined as an Avro schema and used with a schema registry to validate the messages before they are published on topics. The schemas are only referenced explicitly in the wrapper currently.
+DaceDSX uses Apache Avro for message serialization. The message schema is defined as an Avro schema and used with a schema registry to validate the messages before they are published on topics. Currently, the schemas are referenced explicitly only inside the wrappers.
 
 Example (Battery):
 ```json
@@ -184,7 +186,7 @@ Other Avro schemas that exist in the repository:
 
 ### Message Attribute
 
-A message attribute is a **field within the message schema** that has been filled out. For example, in the `Battery` schema above, the attributes are `power`, `current`, `voltage`, and `soc`, each with its own `name` and `type`.
+A message attribute is a **field within the message schema**. For example, in the `Battery` schema above, the attributes are `power`, `current`, `voltage`, and `soc`, each with its own `name` and `type`.
 
 ### Message Modification
 
@@ -199,8 +201,8 @@ They modify the messages and publish them on a **different topic** (or between l
 
 - `scenarioID`: Unique identifier for the scenario
 - `domainReferences`: References to the domains involved in the simulation (currently not regarded by the framework)
-- `simulationStart`: ISO datetime string
-- `simulationEnd`: ISO datetime string
+- `simulationStart`: Start time of the simulation (e.g., `0`)
+- `simulationEnd`: End time of the simulation (e.g., `3600`)
 - `execution.randomSeed`: Random seed for reproducibility
 - `execution.constraints`: (rarely used) additional constraints
 - `execution.priority`: Scheduling priority (when simulations run in parallel)
@@ -215,9 +217,33 @@ The component (building block) parameters are the fields of the building block o
 - `layer`: Name of the layer in the domain model
 - `domain`: Name of the domain (model)
 - `stepLength`: Simulation step size
-- `parameters`: Wrapper-specific configuration (e.g. `configFile`)
+- `parameters`: Wrapper-specific configuration (e.g., `configFile`)
 - `resources`: Input files or data sources
 - `results`: Output configuration
 - `synchronized`: Whether this block requires synchronization
 - `isExternal`: Whether running on another machine
 - `responsibilities`: Model components handled by this block
+
+### Resources / Results
+
+Each building block lists its input files in `resources` and its output configuration in `results`. `resources` maps a file URI to the type of resource it provides:
+
+```json
+{
+  "instanceID": "PW1",
+  "type": "pandapowerWrapper",
+  "resources": {
+    "file:///../_data/resources/ieee_13.p": "Network"
+  },
+  "results": {"outputFormat": "csv"}
+}
+```
+
+## Examples
+
+The examples are work in progress.
+
+- [`examples/sce_pv_bat_ieee13_more_pv.json`](examples/sce_pv_bat_ieee13_more_pv.json): DaceDSX scenario with PV systems and batteries in the IEEE 13-bus grid.
+- [`examples/dacedsx_to_rdf.py`](examples/dacedsx_to_rdf.py): Converts a DaceDSX scenario into RDF (Turtle) using the OEO terms from the LinkML schema:
+  `python dacedsx_to_rdf.py sce_pv_bat_ieee13_more_pv.json oeo_scenario.yaml -o scenario.ttl`
+- [`examples/sce_pv_bat_ieee13.ttl`](examples/sce_pv_bat_ieee13.ttl): Example output of the conversion script.
