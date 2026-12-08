@@ -1,7 +1,7 @@
 # DaceDSX Framework
 
-- **Repository**: https://github.com/cs7org/DaceDSX
-- **Documentation**: https://zenodo.org/records/15064826
+- **Repository**: [https://github.com/cs7org/DaceDSX](https://github.com/cs7org/DaceDSX)
+- **Documentation**: [https://zenodo.org/records/15064826](https://doi.org/10.5281/zenodo.15268434)
 - **Language**: Java, C++, Python
 - **License**: MIT / Apache 2.0
 
@@ -9,7 +9,7 @@ DaceDSX is a data-centric distributed simulation framework that enables loose co
 
 ## Overview
 
-DaceDSX focuses on data and loose couplings via a topic-based publish/subscribe paradigm on top of Apache Kafka. It supports multiple simulation domains (power systems, traffic, etc.) and automatically handles data translation between different simulation layers and domains.
+DaceDSX focuses on data and loose couplings via a topic-based publish/subscribe paradigm on top of Apache Kafka. It supports multiple simulation domains (energy, traffic, etc.) and automatically handles data translation between different simulation layers and domains.
 
 ## Key Concepts
 
@@ -46,23 +46,23 @@ Building blocks represent simulator instances.
   "buildingBlocks": [
     {
       "instanceID": "unique_instance_id",
-      "type": "SumoWrapper",
-      "layer": "Traffic",
-      "domain": "transportation",
+      "type": "pandapowerWrapper",
+      "layer": "Bus",
+      "domain": "Energy",
       "stepLength": 1000,
-      "parameters": {"configFile": "sumo_config.sumocfg"},
-      "resources": {"netFile": "network.net.xml"},
+      "parameters": {"three_phase":"false"},
+      "resources": {"some_topology_file.p": "Network"},
       "results": {"outputFormat": "csv"},
       "synchronized": true,
       "isExternal": false,
-      "responsibilities": ["bus_1", "bus_2", "street_a"],
+      "responsibilities": ["bus_1", "bus_2", "bus_3"],
       "observers": [
         {
           "task": "publish",
-          "element": "Vehicle",
-          "filter": "bus_1",
+          "element": "Line",
+          "filter": "line_1",
           "period": 1000,
-          "type": "kafka"
+          "type": "avro"
         }
       ]
     }
@@ -80,14 +80,16 @@ The simulation model corresponds to the `type` field of a building block, i.e., 
 {
   "buildingBlocks": [
     {
-      "instanceID": "sumo_1",
-      "type": "SumoWrapper",
-      "layer": "Traffic"
+      "instanceID": "pp_1",
+      "type": "pandapowerWrapper",
+      "layer": "Bus"
+      ...
     },
     {
-      "instanceID": "sumo_2",
-      "type": "SumoWrapper",
-      "layer": "Traffic"
+      "instanceID": "pp_2",
+      "type": "pandapowerWrapper",
+      "layer": "Bus"
+      ...
     }
   ]
 }
@@ -111,11 +113,11 @@ Connection ports map to the **publisher/subscriber** mechanism, which is **rathe
 "observers": [
   {
     "task": "publish",
-    "element": "Vehicle",
+    "element": "Bus",
     "filter": "bus_1",
     "period": 1000,
     "trigger": "time_step",
-    "type": "kafka"
+    "type": "avro"
   }
 ]
 ```
@@ -217,10 +219,10 @@ The component (building block) parameters are the fields of the building block o
 - `layer`: Name of the layer in the domain model
 - `domain`: Name of the domain (model)
 - `stepLength`: Simulation step size
-- `parameters`: Wrapper-specific configuration (e.g., `configFile`)
+- `parameters`: Wrapper or model-specific configuration (e.g., `configFile`, `three_phase`)
 - `resources`: Input files or data sources
 - `results`: Output configuration
-- `synchronized`: Whether this block requires synchronization
+- `synchronized`: Whether this block is part of the synchronization
 - `isExternal`: Whether running on another machine
 - `responsibilities`: Model components handled by this block
 
@@ -232,10 +234,12 @@ Each building block lists its input files in `resources` and its output configur
 {
   "instanceID": "PW1",
   "type": "pandapowerWrapper",
+  ...
   "resources": {
     "file:///../_data/resources/ieee_13.p": "Network"
   },
   "results": {"outputFormat": "csv"}
+  ...
 }
 ```
 
