@@ -21,7 +21,7 @@ classes:
       - connections
       - params
   ScenarioParams:
-    class_uri: oeo:OEO_0042XXXX-Scenario_Parameter
+    class_uri: oeo:OEO_0042XXXX-scenario_parameter
     slots:
       - until
       - rt_mode
@@ -30,7 +30,7 @@ classes:
       - print_progress
       - lazy_stepping
   Simulator:
-    class_uri: oeo:OEO_00420003
+    class_uri: oeo:OEO_00420006
     slots:
       - id
 #      - starter #(only string representation)
@@ -41,7 +41,7 @@ classes:
 #    attributes:
 #      import_string: string
   Connection:
-    class_uri: oeo:OEO_0042XXXX-Connection
+    class_uri: oeo:OEO_0042XXXX-simulation_connection
     slots:
       # source: TesseraId
       # dest: TesseraId
@@ -107,7 +107,7 @@ slots:
     range: integer
   connections:
     range: Connection
-    slot_uri: oeo:OEO_0042XXXX-connections
+    slot_uri: oeo:OEO_0042XXXX-has_simulation_connection
     multivalued: true
     required: True
   params:
