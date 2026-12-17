@@ -4,6 +4,7 @@ prefixes:
   linkml: https://w3id.org/linkml/
   oeo: https://openenergyplatform.org/ontology/oeo/
   bfo: http://purl.obolibrary.org/obo/
+  cco: https://www.commoncoreontologies.org/
 imports:
   # - linkml:types
   - https://w3id.org/linkml/types
@@ -43,7 +44,7 @@ classes:
     slots:
       - has_message_modification
   MaterialArtifact:
-    class_uri: oeo:ont00000995
+    class_uri: cco:ont00000995
   DeviceUnderTest:
     class_uri: oeo:OEO_0042XXXX-device_under_test
   SimulationModel:
@@ -95,6 +96,12 @@ slots:
     slot_uri: oeo:OEO_0042XXXX-has_message_schema
     multivalued: true
     required: False
+  has_message_attribute:
+    is_a: has_part
+    range: MessageAttribute
+    slot_uri: oeo:OEO_0042XXXX-has_message_attribute
+    multivalued: true
+    required: False
   has_message_modification:
     is_a: has_part
     range: MessageModification
@@ -108,7 +115,7 @@ slots:
     inlined: true
   represents:
     range: MaterialArtifact
-    slot_uri: oeo:ont00001938
+    slot_uri: cco:ont00001938
     required: False
   controls:
     range: MaterialArtifact
